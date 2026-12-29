@@ -43,5 +43,6 @@ Offline build, catalog loading, invalid-file isolation, search, note persistence
 
 The vendored SKSE Menu Framework API header is available from https://github.com/QTR-Modding/SKSE-Menu-Framework-3-API under LGPL 2.1. nlohmann/json 3.12.0 uses the MIT license. Their license texts accompany Mod Atlas. The SKSE Menu Framework DLL is not bundled.
 
+## Credits
 
-
+- Multi-runtime build script (`tools/Convert-ModAtlas.ps1`) by [jturnley](https://github.com/jturnley)
