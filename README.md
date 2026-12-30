@@ -1,17 +1,17 @@
-# Mod Atlas 0.4.1
+# Mod Atlas 0.4.2
 
 Mod Atlas displays searchable mod information in Skyrim. Authors and players can simply write or paste text into a UTF-8 `.txt` or `.md` file; the filename supplies its title. JSON information packs remain supported. No DLL compilation or programming is needed to add content.
 
 ## Requirements
 
-- Windows x64, Skyrim Special Edition **1.5.97**, SKSE **2.0.20**.
+- Windows x64 and one of: Skyrim SE **1.5.97** (SKSE 2.0.20), AE **1.6.1170** (SKSE 2.2.6), GOG **1.6.1179** (GOG SKSE), **1.7.104** (SKSE 2.3.x). The FOMOD installer picks the matching DLL; other 1.6 versions get a version-independent build. GOG and 1.7.104 are untested.
 - **SKSE Menu Framework 3**, developed against version **3.14**.
 
-This build checks the exact Skyrim runtime. Other Skyrim versions are not supported by this build. SKSE and SKSE Menu Framework are separate requirements and are not included.
+Mod Atlas uses no game addresses, so the same code runs on every version; only the SKSE version declaration differs. VR is not supported. SKSE and SKSE Menu Framework (which must support your game version) are separate requirements and are not included.
 
 ## Install and open
 
-1. Install `Mod-Atlas-0.4.1-Core.zip` with your mod manager.
+1. Install `Mod-Atlas-0.4.2-Core.zip` with your mod manager.
 2. Start Skyrim through SKSE and open SKSE Menu Framework using its configured key.
 3. Choose **Mod Atlas → Browse**.
 
@@ -39,7 +39,7 @@ Logs: `SKSE/Plugins/SkyrimTutorials.log`.
 
 Offline build, catalog loading, invalid-file isolation, search, note persistence and split-package checks are available. The user reported the preceding 0.4.0 build working in game. This naming update has no separate in-game test; the agent has not launched Skyrim or performed a mod-manager UI test.
 
-`Mod-Atlas-0.4.1-Source.zip` supplies the framework source, build configuration, generic example and dependency licenses. See **BUILDING.md** for exact commands. Information authors do not need these tools. Mod Atlas's original framework code and public documentation use the MIT license in **LICENSE**; **THIRD_PARTY.md** explains the separately licensed dependencies.
+`Mod-Atlas-0.4.2-Source.zip` supplies the framework source, build configuration, generic example and dependency licenses. See **BUILDING.md** for exact commands. Information authors do not need these tools. Mod Atlas's original framework code and public documentation use the MIT license in **LICENSE**; **THIRD_PARTY.md** explains the separately licensed dependencies.
 
 The vendored SKSE Menu Framework API header is available from https://github.com/QTR-Modding/SKSE-Menu-Framework-3-API under LGPL 2.1. nlohmann/json 3.12.0 uses the MIT license. Their license texts accompany Mod Atlas. The SKSE Menu Framework DLL is not bundled.
 

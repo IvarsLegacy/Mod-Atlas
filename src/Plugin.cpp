@@ -38,7 +38,21 @@ struct Messaging {
     void* (*GetEventDispatcher)(std::uint32_t);
 };
 static_assert(sizeof(Interface) == 48 && sizeof(Message) == 24 && sizeof(PluginInfo) == 24);
-constexpr std::uint32_t runtime_1597 = 0x01050610;
+// SKSEPluginVersionData (SKSE 2.2.x+; needed to load on 1.6.x / 1.7.x / GOG). Layout is 848 bytes.
+struct PluginVersionData {
+    std::uint32_t dataVersion;
+    std::uint32_t pluginVersion;
+    char name[256];
+    char author[256];
+    char supportEmail[252];
+    std::uint32_t versionIndependenceEx;
+    std::uint32_t versionIndependence;
+    std::uint32_t compatibleVersions[16];
+    std::uint32_t seVersionRequired;
+};
+static_assert(sizeof(PluginVersionData) == 848);
+constexpr std::uint32_t kVersionIndependent_Signatures = 1u << 1;
+constexpr std::uint32_t kVersionIndependentEx_NoStructUse = 1u << 0;
 }
 
 namespace {
@@ -382,16 +396,36 @@ void OnMessage(skse_abi::Message* message)
 }
 }
 
+#ifndef MA_COMPAT_VERSION
+#define MA_COMPAT_VERSION 0
+#endif
+// No game addresses, signatures or engine structs are used, so the plugin is runtime independent.
+extern "C" __declspec(dllexport) constexpr skse_abi::PluginVersionData SKSEPlugin_Version = [] {
+    skse_abi::PluginVersionData v{};
+    v.dataVersion = 1;
+    v.pluginVersion = 6;
+    constexpr char name[] = "Mod Atlas";
+    for (std::size_t i = 0; i < sizeof(name); ++i) v.name[i] = name[i];
+#if MA_COMPAT_VERSION
+    v.compatibleVersions[0] = MA_COMPAT_VERSION;   // the runtime this build is labelled for
+#endif
+    // Every build also declares version independence: FOMOD gameDependency means "at least this version", so a
+    // runtime between two listed ones (e.g. 1.6.640, 1.6.1130, 1.7.99) gets the next lower build, which must still load.
+    v.versionIndependence = skse_abi::kVersionIndependent_Signatures;
+    v.versionIndependenceEx = skse_abi::kVersionIndependentEx_NoStructUse;
+    return v;
+}();
+
 extern "C" __declspec(dllexport) bool SKSEPlugin_Query(const skse_abi::Interface* skse, skse_abi::PluginInfo* info)
 {
     if (!skse || !info) return false;
     *info = { 1, "Mod Atlas", 6 };
-    return !skse->isEditor && skse->runtimeVersion == skse_abi::runtime_1597;
+    return !skse->isEditor;
 }
 
 extern "C" __declspec(dllexport) bool SKSEPlugin_Load(const skse_abi::Interface* skse)
 {
-    if (!skse || skse->isEditor || skse->runtimeVersion != skse_abi::runtime_1597 ||
+    if (!skse || skse->isEditor ||
         !skse->QueryInterface || !skse->GetPluginHandle) return false;
     try {
         HMODULE self = nullptr;
@@ -401,7 +435,7 @@ extern "C" __declspec(dllexport) bool SKSEPlugin_Load(const skse_abi::Interface*
         const auto length = GetModuleFileNameW(self, path.data(), static_cast<DWORD>(path.size()));
         if (!length || length >= path.size()) return false;
         pluginDirectory = std::filesystem::path(path.data()).parent_path();
-        Log("Mod Atlas 0.4.1 loading for Skyrim 1.5.97");
+        Log(std::format("Mod Atlas 0.4.2 loading, runtime {}.{}.{}", skse->runtimeVersion >> 24, (skse->runtimeVersion >> 16) & 0xFF, (skse->runtimeVersion >> 4) & 0xFFF));
         auto* messaging = static_cast<skse_abi::Messaging*>(skse->QueryInterface(5));
         return messaging && messaging->version >= 2 && messaging->RegisterListener &&
                messaging->RegisterListener(skse->GetPluginHandle(), "SKSE", OnMessage);

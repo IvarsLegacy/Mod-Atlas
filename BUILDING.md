@@ -37,3 +37,5 @@ pwsh tools\Convert-ModAtlas.ps1 -SourceDir . -OutDir dist
 ```
 
 It refuses to run if the code starts using game addresses or CommonLibSSE. Not every runtime has been tested in game yet; please report results per runtime.
+
+Notes (0.4.2): GOG builds are declared as 1.6.1179 with store id 1 (`0x010649B1`), because SKSE reports GOG runtimes that way and the compatibility list must match exactly. Every build also sets version independence, because FOMOD `gameDependency` means "at least this version": a runtime between two listed ones gets the next lower build, which must still load. The zip is written with `/` in entry names (Compress-Archive in Windows PowerShell 5.1 writes `\`).

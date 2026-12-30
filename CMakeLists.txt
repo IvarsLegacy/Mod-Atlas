@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(SkyrimTutorials VERSION 0.4.1 LANGUAGES CXX)
+project(SkyrimTutorials VERSION 0.4.2 LANGUAGES CXX)
 if(NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "A Windows x64 toolchain is required")
 endif()

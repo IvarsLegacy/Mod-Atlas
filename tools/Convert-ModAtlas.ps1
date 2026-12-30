@@ -7,7 +7,7 @@
   Variants (each declares exactly one runtime in SKSEPlugin_Version.compatibleVersions):
     SE-1.5.97     0x01050610   SKSE 2.0.20
     AE-1.6.1170   0x01064920   SKSE 2.2.6 (Steam)
-    GOG-1.6.1179  0x010649B0   SKSE 2.2.6 (GOG)
+    GOG-1.6.1179  0x010649B1   SKSE 2.2.6 (GOG; SKSE reports GOG builds with store id 1 in the low nibble)
     AE-1.7.104    0x01070680   SKSE 2.3.x
     Universal     (fallback)   version-independent; installed first, overridden by exact match
 
@@ -38,7 +38,7 @@ $Variants = @(
   @{ Name='Universal';     Packed=0;          Game='';         Prio=0 }
   @{ Name='SE-1.5.97';     Packed=0x01050610; Game='1.5.97';   Prio=1 }
   @{ Name='AE-1.6.1170';   Packed=0x01064920; Game='1.6.1170'; Prio=2 }
-  @{ Name='GOG-1.6.1179';  Packed=0x010649B0; Game='1.6.1179'; Prio=3 }
+  @{ Name='GOG-1.6.1179';  Packed=0x010649B1; Game='1.6.1179'; Prio=3 }
   @{ Name='AE-1.7.104';    Packed=0x01070680; Game='1.7.104';  Prio=4 }
 )
 
@@ -100,10 +100,11 @@ extern "C" __declspec(dllexport) bool SKSEPlugin_Query(
 if ($s -notmatch 'MA_COMPAT_VERSION') {
   Apply '    v.versionIndependence = skse_abi::kVersionIndependent_Signatures;' @'
 #if MA_COMPAT_VERSION
-    v.compatibleVersions[0] = MA_COMPAT_VERSION;   // exact-runtime build
-#else
-    v.versionIndependence = skse_abi::kVersionIndependent_Signatures;   // universal fallback build
+    v.compatibleVersions[0] = MA_COMPAT_VERSION;   // the runtime this build is labelled for
 #endif
+    // Every build also declares version independence: FOMOD gameDependency means "at least this version", so a
+    // runtime between two listed ones (e.g. 1.6.640, 1.6.1130, 1.7.99) gets the next lower build, which must still load.
+    v.versionIndependence = skse_abi::kVersionIndependent_Signatures;
 '@.TrimEnd("`r","`n")
   Apply '// No game addresses, signatures or engine structs are used' @'
 #ifndef MA_COMPAT_VERSION
@@ -156,8 +157,10 @@ foreach ($v in $Variants) {
 
 # ---- Docs + FOMOD + README ----
 $docs = Join-Path $stage 'Docs\MiF'; New-Item -ItemType Directory -Force $docs | Out-Null
-foreach ($f in 'AUTHORING.md','example-note.txt','example-pack.json') {
-  $p = Join-Path $SourceDir $f; if (Test-Path $p) { Copy-Item $p $docs }
+# Same Docs\MiF set as the single-runtime release: guides, examples and every license text
+foreach ($f in 'AUTHORING.md','BUILDING.md','README.md','LICENSE','THIRD_PARTY.md','example-note.txt','example-pack.json',
+               'vendor\SKSEMenuFramework-LICENSE.txt','vendor\nlohmann-LICENSE.txt') {
+  $p = Join-Path $SourceDir $f; if (Test-Path $p) { Copy-Item $p $docs } else { Write-Warning "missing $f" }
 }
 $fomod = Join-Path $stage 'fomod'; New-Item -ItemType Directory -Force $fomod | Out-Null
 $dst = 'SKSE\Plugins\SkyrimTutorials.dll'
@@ -220,5 +223,13 @@ Untested on a runtime = unsupported. Attach Data/SKSE/Plugins/SkyrimTutorials.lo
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 $zip = Join-Path $OutDir "Mod-Atlas-$PackageVersion.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
-Compress-Archive -Path "$stage\*" -DestinationPath $zip
+# Compress-Archive in Windows PowerShell 5.1 writes '\' into entry names (against the zip spec); write '/' instead.
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$za = [IO.Compression.ZipFile]::Open($zip, 'Create')
+try {
+  Get-ChildItem $stage -Recurse -File | ForEach-Object {
+    $entry = $_.FullName.Substring($stage.Length + 1).Replace('\', '/')
+    [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($za, $_.FullName, $entry, 'Optimal') | Out-Null
+  }
+} finally { $za.Dispose() }
 Write-Host "`nDone: $zip" -ForegroundColor Green
